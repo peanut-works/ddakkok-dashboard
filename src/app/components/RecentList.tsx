@@ -1,54 +1,47 @@
 import { CheckCircle2, AlertTriangle, XCircle, ChevronRight } from "lucide-react";
+import type { SafetyCheckListItemResponse } from "../api";
 
-const records = [
-  {
-    name: "퓨어 물티슈 캡형 (100매)",
-    status: "safe" as const,
-    time: "10:32",
-    isToday: true,
-  },
-  {
-    name: "키즈 샴푸 (500ml)",
-    status: "warn" as const,
-    time: "09:41",
-    isToday: true,
-  },
-  {
-    name: "베이비 로션 (300ml)",
-    status: "safe" as const,
-    time: "09:12",
-    isToday: true,
-  },
-  {
-    name: "유아용 세탁세제 (1L)",
-    status: "fail" as const,
-    time: "어제 16:21",
-    isToday: false,
-  },
-];
+interface RecentListProps {
+  checks?: SafetyCheckListItemResponse[];
+}
 
 const statusConfig = {
-  safe: {
-    icon: CheckCircle2,
-    color: "#2A66F7",
-    bg: "#EBF1FF",
-    label: "안전",
-  },
-  warn: {
-    icon: AlertTriangle,
-    color: "#C9A800",
-    bg: "#FFF8CC",
-    label: "주의 필요",
-  },
-  fail: {
-    icon: XCircle,
-    color: "#FF6B6B",
-    bg: "#FFF0F0",
-    label: "사용 보류",
-  },
-};
+  PASS: { icon: CheckCircle2, color: "#2A66F7", bg: "#EBF1FF", label: "안전" },
+  WARN: { icon: AlertTriangle, color: "#C9A800", bg: "#FFF8CC", label: "주의 필요" },
+  FAIL: { icon: XCircle, color: "#FF6B6B", bg: "#FFF0F0", label: "사용 보류" },
+  EXPIRED: { icon: XCircle, color: "#FF6B6B", bg: "#FFF0F0", label: "유통기한 초과" },
+  UNKNOWN: { icon: AlertTriangle, color: "#C9A800", bg: "#FFF8CC", label: "확인 필요" },
+} as const;
 
-export function RecentList() {
+function getStatusCfg(status: string) {
+  return statusConfig[status as keyof typeof statusConfig] ?? statusConfig.UNKNOWN;
+}
+
+function formatTime(isoString: string): string {
+  const dt = new Date(isoString);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const dtStr = isoString.slice(0, 10);
+  if (dtStr === todayStr) {
+    return `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+  }
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (dtStr === yesterday.toISOString().slice(0, 10)) {
+    return `어제 ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+  }
+  return dtStr;
+}
+
+const MOCK_CHECKS: SafetyCheckListItemResponse[] = [
+  { id: 1, product: { id: 1, name: "퓨어 물티슈 캡형 (100매)", category: "WET_TISSUE" }, classroom_id: 1, overall_status: "PASS", pass_count: 18, warn_count: 0, fail_count: 0, expired_count: 0, unknown_count: 0, total_count: 18, children: [], created_at: new Date().toISOString() },
+  { id: 2, product: { id: 2, name: "키즈 샴푸 (500ml)", category: "SHAMPOO" }, classroom_id: 1, overall_status: "WARN", pass_count: 16, warn_count: 2, fail_count: 0, expired_count: 0, unknown_count: 0, total_count: 18, children: [], created_at: new Date(Date.now() - 51 * 60000).toISOString() },
+  { id: 3, product: { id: 3, name: "베이비 로션 (300ml)", category: "LOTION" }, classroom_id: 1, overall_status: "PASS", pass_count: 18, warn_count: 0, fail_count: 0, expired_count: 0, unknown_count: 0, total_count: 18, children: [], created_at: new Date(Date.now() - 80 * 60000).toISOString() },
+  { id: 4, product: { id: 4, name: "유아용 세탁세제 (1L)", category: "DETERGENT" }, classroom_id: 1, overall_status: "FAIL", pass_count: 16, warn_count: 0, fail_count: 2, expired_count: 0, unknown_count: 0, total_count: 18, children: [], created_at: new Date(Date.now() - 24 * 60 * 60000).toISOString() },
+];
+
+export function RecentList({ checks }: RecentListProps) {
+  const records = checks ?? MOCK_CHECKS;
+
   return (
     <div
       style={{
@@ -82,11 +75,11 @@ export function RecentList() {
       </div>
       <div style={{ display: "flex", flexDirection: "column" }}>
         {records.map((record, idx) => {
-          const cfg = statusConfig[record.status];
+          const cfg = getStatusCfg(record.overall_status);
           const Icon = cfg.icon;
           return (
             <div
-              key={idx}
+              key={record.id}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -112,9 +105,9 @@ export function RecentList() {
                 </div>
                 <div>
                   <div style={{ fontSize: "13px", fontWeight: 600, color: "#1A1D23", marginBottom: "2px" }}>
-                    {record.name}
+                    {record.product.name}
                   </div>
-                  <div style={{ fontSize: "11px", color: "#6B7280" }}>{record.time}</div>
+                  <div style={{ fontSize: "11px", color: "#6B7280" }}>{formatTime(record.created_at)}</div>
                 </div>
               </div>
               <span

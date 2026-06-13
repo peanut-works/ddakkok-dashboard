@@ -1,35 +1,46 @@
-import { Share2, CalendarX, Clock } from "lucide-react";
+import { AlertOctagon, CalendarX } from "lucide-react";
+import type { RecallAlertResponse, ExpiryAlertResponse } from "../api";
 
-const shareNotifications = [
+interface NotificationPanelProps {
+  recallAlerts?: RecallAlertResponse[];
+  expiryAlerts?: ExpiryAlertResponse[];
+}
+
+function calcDDay(expiryDateStr: string): string {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const expiry = new Date(expiryDateStr);
+  expiry.setHours(0, 0, 0, 0);
+  const diff = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  if (diff < 0) return `D+${Math.abs(diff)}`;
+  if (diff === 0) return "D-Day";
+  return `D-${diff}`;
+}
+
+const MOCK_RECALL: RecallAlertResponse[] = [
   {
-    name: "조하나 부모님",
-    reason: "MIT 성분 포함 제품 공유 필요",
-    time: "10분 전",
-  },
-  {
-    name: "강하준 부모님",
-    reason: "향료 알레르기 주의 제품 공유",
-    time: "1시간 전",
-  },
-  {
-    name: "박민준 부모님",
-    reason: "접촉성 주의 성분 제품 공유",
-    time: "3시간 전",
-  },
-  {
-    name: "윤서연 부모님",
-    reason: "MIT 성분 포함 제품 공유",
-    time: "9시간 전",
+    id: 1,
+    product_name: "마이디데이 브로멜라인",
+    manufacturer: "주식회사 피비에이치",
+    category: "식품",
+    reason: "알레르기 유발 원료 미표시",
+    recall_date: "2026-04-23",
+    action_guide: "섭취를 중단하고 구입처에 반품하세요.",
+    severity: "HIGH",
+    is_new: true,
   },
 ];
 
-const expiryProducts = [
-  { name: "베이비 로션", expiry: "2025.05.31 만료", dDay: "D-6", urgent: true },
-  { name: "키즈 선크림", expiry: "2025.06.05 만료", dDay: "D-11", urgent: true },
-  { name: "올리브 샴푸", expiry: "2025.06.08 만료", dDay: "D-14", urgent: false },
+const MOCK_EXPIRY: ExpiryAlertResponse[] = [
+  { product_id: 108, product_name: "베이비 로션", expiry_date: "2026-06-19", alert_type: "EXPIRING", message: "유통기한 임박", severity: "HIGH" },
+  { product_id: 109, product_name: "키즈 선크림", expiry_date: "2026-06-24", alert_type: "EXPIRING", message: "유통기한 임박", severity: "MEDIUM" },
+  { product_id: 110, product_name: "올리브 샴푸", expiry_date: "2026-06-27", alert_type: "EXPIRING", message: "유통기한 임박", severity: "MEDIUM" },
 ];
 
-export function NotificationPanel() {
+export function NotificationPanel({ recallAlerts, expiryAlerts }: NotificationPanelProps) {
+  const recalls = recallAlerts ?? MOCK_RECALL;
+  const expiries = expiryAlerts ?? MOCK_EXPIRY;
+
   return (
     <div
       style={{
@@ -39,7 +50,7 @@ export function NotificationPanel() {
         fontFamily: "Pretendard, sans-serif",
       }}
     >
-      {/* Share Notifications */}
+      {/* Recall Alerts */}
       <div
         style={{
           backgroundColor: "#FFFFFF",
@@ -49,13 +60,13 @@ export function NotificationPanel() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
-          <Share2 size={16} color="#2A66F7" strokeWidth={2.5} />
+          <AlertOctagon size={16} color="#FF6B6B" strokeWidth={2.5} />
           <h3 style={{ fontSize: "14px", fontWeight: 700, color: "#1A1D23", margin: 0, flex: 1 }}>
-            보호자 공유 필요
+            리콜 알림
           </h3>
           <span
             style={{
-              backgroundColor: "#2A66F7",
+              backgroundColor: "#FF6B6B",
               color: "#FFFFFF",
               borderRadius: "20px",
               padding: "1px 8px",
@@ -63,54 +74,55 @@ export function NotificationPanel() {
               fontWeight: 700,
             }}
           >
-            4
+            {recalls.length}
           </span>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          {shareNotifications.map((notif, idx) => (
-            <div
-              key={idx}
-              style={{
-                padding: "10px 10px",
-                borderRadius: "10px",
-                backgroundColor: idx === 0 ? "#F0F5FF" : "#FAFAFA",
-                border: idx === 0 ? "1px solid #C3D4FD" : "1px solid transparent",
-                marginBottom: idx < shareNotifications.length - 1 ? "4px" : "0",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "3px" }}>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "#1A1D23" }}>{notif.name}</span>
-                <span style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "10px", color: "#6B7280" }}>
-                  <Clock size={10} />
-                  {notif.time}
-                </span>
+        {recalls.length === 0 ? (
+          <p style={{ fontSize: "12px", color: "#6B7280", textAlign: "center", margin: "8px 0" }}>
+            현재 리콜 알림이 없습니다.
+          </p>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            {recalls.map((alert, idx) => (
+              <div
+                key={alert.id}
+                style={{
+                  padding: "10px 10px",
+                  borderRadius: "10px",
+                  backgroundColor: idx === 0 ? "#FFF5F5" : "#FAFAFA",
+                  border: idx === 0 ? "1px solid #FFCACA" : "1px solid transparent",
+                  marginBottom: idx < recalls.length - 1 ? "4px" : "0",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "3px" }}>
+                  <span style={{ fontSize: "12px", fontWeight: 700, color: "#1A1D23" }}>
+                    {alert.product_name}
+                  </span>
+                  {alert.is_new && (
+                    <span
+                      style={{
+                        backgroundColor: "#FF6B6B",
+                        color: "#FFFFFF",
+                        fontSize: "9px",
+                        fontWeight: 700,
+                        padding: "2px 6px",
+                        borderRadius: "6px",
+                      }}
+                    >
+                      NEW
+                    </span>
+                  )}
+                </div>
+                <p style={{ fontSize: "11px", color: "#6B7280", margin: 0, lineHeight: "1.4" }}>
+                  {alert.reason}
+                </p>
+                <p style={{ fontSize: "10px", color: "#9CA3AF", margin: "2px 0 0", lineHeight: "1.3" }}>
+                  {alert.manufacturer} · {alert.recall_date}
+                </p>
               </div>
-              <p style={{ fontSize: "11px", color: "#6B7280", margin: 0, lineHeight: "1.4" }}>{notif.reason}</p>
-            </div>
-          ))}
-        </div>
-        <button
-          style={{
-            width: "100%",
-            marginTop: "12px",
-            padding: "9px",
-            borderRadius: "9px",
-            border: "none",
-            backgroundColor: "#2A66F7",
-            color: "#FFFFFF",
-            fontSize: "12px",
-            fontWeight: 600,
-            cursor: "pointer",
-            fontFamily: "Pretendard, sans-serif",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "5px",
-          }}
-        >
-          <Share2 size={12} />
-          전체 공유하기
-        </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Expiry Products */}
@@ -137,46 +149,58 @@ export function NotificationPanel() {
               fontWeight: 700,
             }}
           >
-            3
+            {expiries.length}
           </span>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          {expiryProducts.map((product, idx) => (
-            <div
-              key={idx}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "10px 12px",
-                borderRadius: "10px",
-                backgroundColor: "#FAFAFA",
-                border: "1px solid #E4E6EA",
-              }}
-            >
-              <div>
-                <div style={{ fontSize: "12px", fontWeight: 700, color: "#1A1D23", marginBottom: "2px" }}>
-                  {product.name}
+        {expiries.length === 0 ? (
+          <p style={{ fontSize: "12px", color: "#6B7280", textAlign: "center", margin: "8px 0" }}>
+            유효기간 임박 제품이 없습니다.
+          </p>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            {expiries.map((product) => {
+              const dDay = calcDDay(product.expiry_date);
+              const isExpired = product.alert_type === "EXPIRED";
+              return (
+                <div
+                  key={product.product_id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "10px 12px",
+                    borderRadius: "10px",
+                    backgroundColor: "#FAFAFA",
+                    border: "1px solid #E4E6EA",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: "12px", fontWeight: 700, color: "#1A1D23", marginBottom: "2px" }}>
+                      {product.product_name}
+                    </div>
+                    <div style={{ fontSize: "10px", color: "#6B7280" }}>
+                      {product.expiry_date} {isExpired ? "만료됨" : "만료"}
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      backgroundColor: isExpired ? "#FFF0F0" : "#FFF8CC",
+                      color: isExpired ? "#FF6B6B" : "#C9A800",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "4px 10px",
+                      borderRadius: "20px",
+                      whiteSpace: "nowrap",
+                      border: `1px solid ${isExpired ? "#FFCACA" : "#F5E88A"}`,
+                    }}
+                  >
+                    {dDay}
+                  </span>
                 </div>
-                <div style={{ fontSize: "10px", color: "#6B7280" }}>{product.expiry}</div>
-              </div>
-              <span
-                style={{
-                  backgroundColor: product.urgent ? "#FFF8CC" : "#FFF8CC",
-                  color: "#C9A800",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  padding: "4px 10px",
-                  borderRadius: "20px",
-                  whiteSpace: "nowrap",
-                  border: "1px solid #F5E88A",
-                }}
-              >
-                {product.dDay}
-              </span>
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

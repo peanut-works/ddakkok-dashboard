@@ -1,6 +1,19 @@
 import { Search, Bell, ChevronDown } from "lucide-react";
+import type { UserContext } from "../api";
 
-export function Header() {
+interface HeaderProps {
+  user?: UserContext | null;
+}
+
+export function Header({ user }: HeaderProps) {
+  const facilityName = user?.facility?.name ?? "햇살어린이집";
+  const userName = user?.name ?? "관리자";
+  const firstChar = userName[0] ?? "김";
+
+  const today = new Date();
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")} ${days[today.getDay()]}`;
+
   return (
     <div
       style={{
@@ -22,7 +35,7 @@ export function Header() {
             lineHeight: "1.4",
           }}
         >
-          안녕하세요, 햇살어린이집 관리자님! 👋
+          안녕하세요, {facilityName} {userName}님! 👋
         </h1>
         <p style={{ fontSize: "13px", color: "#6B7280", margin: "4px 0 0", lineHeight: "1.5" }}>
           오늘도 아이들이 안전한 환경을 만들어주세요.
@@ -108,7 +121,7 @@ export function Header() {
             whiteSpace: "nowrap",
           }}
         >
-          2025-05-16 금
+          {dateStr}
         </div>
 
         {/* Profile */}
@@ -140,14 +153,14 @@ export function Header() {
               flexShrink: 0,
             }}
           >
-            김
+            {firstChar}
           </div>
           <div>
             <div style={{ fontSize: "12px", fontWeight: 600, color: "#1A1D23", lineHeight: "1.3" }}>
-              김관리 관리자
+              {userName}
             </div>
             <div style={{ fontSize: "11px", color: "#6B7280", lineHeight: "1.3" }}>
-              햇살어린이집
+              {facilityName}
             </div>
           </div>
           <ChevronDown size={14} color="#6B7280" />

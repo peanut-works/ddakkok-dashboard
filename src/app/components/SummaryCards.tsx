@@ -1,49 +1,65 @@
 import { Users, ScanLine, AlertTriangle, XCircle } from "lucide-react";
+import type { SafetyCheckListItemResponse, ChildListItemResponse } from "../api";
 
-const cards = [
-  {
-    icon: Users,
-    iconColor: "#2A66F7",
-    iconBg: "#EBF1FF",
-    label: "등록 아동",
-    value: "28명",
-    diff: "+2명",
-    diffPositive: true,
-    diffLabel: "전일 대비",
-  },
-  {
-    icon: ScanLine,
-    iconColor: "#2A66F7",
-    iconBg: "#EBF1FF",
-    label: "오늘 분석 제품",
-    value: "18개",
-    diff: "+6개",
-    diffPositive: true,
-    diffLabel: "전일 대비",
-  },
-  {
-    icon: AlertTriangle,
-    iconColor: "#C9A800",
-    iconBg: "#FFF8CC",
-    label: "주의 필요",
-    value: "7개",
-    diff: "-1개",
-    diffPositive: false,
-    diffLabel: "전일 대비",
-  },
-  {
-    icon: XCircle,
-    iconColor: "#FF6B6B",
-    iconBg: "#FFF0F0",
-    label: "사용 보류",
-    value: "2개",
-    diff: "±0",
-    diffPositive: null,
-    diffLabel: "전일 대비",
-  },
-];
+interface SummaryCardsProps {
+  checks?: SafetyCheckListItemResponse[];
+  children?: ChildListItemResponse[];
+}
 
-export function SummaryCards() {
+export function SummaryCards({ checks, children }: SummaryCardsProps) {
+  const today = new Date().toISOString().slice(0, 10);
+  const todayChecks = checks?.filter((c) => c.created_at.startsWith(today)) ?? null;
+
+  const totalChildren = children?.filter((c) => c.is_active).length;
+  const todayTotal = todayChecks?.length;
+  const todayWarn = todayChecks?.filter((c) => c.overall_status === "WARN").length;
+  const todayFail = todayChecks?.filter(
+    (c) => c.overall_status === "FAIL" || c.overall_status === "EXPIRED"
+  ).length;
+
+  const cards = [
+    {
+      icon: Users,
+      iconColor: "#2A66F7",
+      iconBg: "#EBF1FF",
+      label: "등록 아동",
+      value: totalChildren != null ? `${totalChildren}명` : "28명",
+      diff: "",
+      diffPositive: null as boolean | null,
+      diffLabel: "활성 아동",
+    },
+    {
+      icon: ScanLine,
+      iconColor: "#2A66F7",
+      iconBg: "#EBF1FF",
+      label: "오늘 분석 제품",
+      value: todayTotal != null ? `${todayTotal}개` : "18개",
+      diff: "",
+      diffPositive: null as boolean | null,
+      diffLabel: "오늘 기준",
+    },
+    {
+      icon: AlertTriangle,
+      iconColor: "#C9A800",
+      iconBg: "#FFF8CC",
+      label: "주의 필요",
+      value: todayWarn != null ? `${todayWarn}개` : "7개",
+      diff: "",
+      diffPositive: null as boolean | null,
+      diffLabel: "오늘 기준",
+    },
+    {
+      icon: XCircle,
+      iconColor: "#FF6B6B",
+      iconBg: "#FFF0F0",
+      label: "사용 보류",
+      value: todayFail != null ? `${todayFail}개` : "2개",
+      diff: "",
+      diffPositive: null as boolean | null,
+      diffLabel: "오늘 기준",
+    },
+  ];
+
   return (
     <div
       style={{
@@ -86,20 +102,6 @@ export function SummaryCards() {
               {card.value}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <span
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color:
-                    card.diffPositive === true
-                      ? "#2A66F7"
-                      : card.diffPositive === false
-                      ? "#FF6B6B"
-                      : "#6B7280",
-                }}
-              >
-                {card.diff}
-              </span>
               <span style={{ fontSize: "12px", color: "#6B7280" }}>{card.diffLabel}</span>
             </div>
           </div>
